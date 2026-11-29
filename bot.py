@@ -75,8 +75,8 @@ def fetch(url):
     # логирование
     log("KWORK", f"HTTP {r.status_code}, длина ответа: {len(r.text)} байт")
     if r.status_code != 200:
-    log("KWORK ERROR", r.text[:300])
-    sys.exit(1)  # Пометит запуск красным крестиком в GitHub Actions
+        log("KWORK ERROR", r.text[:300])
+        sys.exit(1)  # Пометит запуск красным крестиком в GitHub Actions
     # --
     r.raise_for_status()
     return extract_state(r.text)
