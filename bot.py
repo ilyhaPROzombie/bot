@@ -1,6 +1,15 @@
 import json, os, re, sys, time, html
 import requests
 
+# логирование
+import traceback
+from datetime import datetime, timezone
+
+def log(stage: str, msg: str) -> None:
+    now = datetime.now(timezone.utc).strftime("%H:%M:%S")
+    print(f"[{now} UTC] [{stage}] {msg}", flush=True)
+# --
+
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 CHAT_ID = os.getenv("CHAT_ID")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
@@ -63,6 +72,12 @@ def find_wants(state: dict) -> list:
 
 def fetch(url):
     r = requests.get(url, headers=HEADERS, cookies=COOKIES, timeout=30)
+    # логирование
+    log("KWORK", f"HTTP {r.status_code}, длина ответа: {len(r.text)} байт")
+    if r.status_code != 200:
+    log("KWORK ERROR", r.text[:300])
+    sys.exit(1)  # Пометит запуск красным крестиком в GitHub Actions
+    # --
     r.raise_for_status()
     return extract_state(r.text)
 
@@ -356,9 +371,19 @@ if __name__ == "__main__":
     elif "--loop" in sys.argv:
         while True:
             try:
+                log("START", "Запуск проверки Kwork")
                 run_once()
+                log("DONE", "Проверка успешно завершена")
             except Exception as e:
-                print("Ошибка:", e)
+                log("FATAL", f"Ошибка: {e}")
+                traceback.print_exc()
             time.sleep(INTERVAL)
     else:
-        run_once()
+        try:
+            log("START", "Запуск проверки Kwork")
+            run_once()
+            log("DONE", "Проверка успешно завершена")
+        except Exception as e:
+            log("FATAL", f"Скрипт упал: {e}")
+            traceback.print_exc()
+            sys.exit(1)
